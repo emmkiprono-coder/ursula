@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ursula: your AI admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF1F5; --surface:#FFFFFF; --ink:#16212E; --muted:#5B6877; --line:#D3DBE4;
+  --brand:#0E5A5A; --brand-ink:#FFFFFF; --signal:#E3A008; --signal-ink:#2B1D00;
+  --ok:#1C7A4B; --warn:#B4531A; --t0:#6C7A89; --t1:#2F6FB0; --t2:#6B3FA0; --t3:#0E7A5F;
+  --head:#FFFFFF;
+  --fh:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --fb:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1720; --surface:#17222E; --ink:#E7EDF3; --muted:#9AA8B7; --line:#2B3947;
+    --brand:#4DB8B0; --brand-ink:#06201F; --signal:#F0B429; --signal-ink:#2B1D00;
+    --ok:#52C28A; --warn:#F09A62; --t0:#9AA8B7; --t1:#6FA8E6; --t2:#B491E6; --t3:#4FCFA9;
+    --head:#17222E; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1720; --surface:#17222E; --ink:#E7EDF3; --muted:#9AA8B7; --line:#2B3947;
+  --brand:#4DB8B0; --brand-ink:#06201F; --signal:#F0B429; --signal-ink:#2B1D00;
+  --ok:#52C28A; --warn:#F09A62; --t0:#9AA8B7; --t1:#6FA8E6; --t2:#B491E6; --t3:#4FCFA9;
+  --head:#17222E; color-scheme:dark;
+}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 72px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--fb);padding-bottom:84px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--head);z-index:30}
+button,select,input,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--fh);margin:0;line-height:1.15}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--head);border-bottom:1px solid var(--line);padding:10px 16px}
+.bar{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.brand{font:700 22px/1 var(--fh);letter-spacing:-.02em;color:var(--brand)}
+.roles{display:flex;background:var(--bg);border-radius:10px;padding:3px;gap:2px}
+.roles button{border:0;background:transparent;padding:7px 10px;border-radius:8px;color:var(--muted);font-weight:500;font-size:13px;cursor:pointer}
+.roles button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+main{max-width:720px;margin:0 auto;padding:18px 16px}
+.lead{margin:0 0 16px;color:var(--muted);max-width:56ch}
+h2{font-size:26px;margin-bottom:6px;letter-spacing:-.015em}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.search{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:12px}
+.list{display:grid;gap:10px}
+.row{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c,var(--line));border-radius:8px;padding:12px 14px;text-align:left;width:100%;display:block}
+button.row{cursor:pointer}
+button.row:hover{border-color:var(--brand)}
+.row h3{font-size:16px;margin-bottom:4px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--muted);font-size:13px;align-items:center}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.t0{--c:var(--t0)}.t1{--c:var(--t1)}.t2{--c:var(--t2)}.t3{--c:var(--t3)}
+.btn{border:0;background:var(--brand);color:var(--brand-ink);padding:10px 16px;border-radius:9px;font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.sig{background:var(--signal);color:var(--signal-ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:6px 12px;font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--head);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav .in{max-width:720px;margin:0 auto;display:flex;gap:6px}
+nav a{flex:1;text-align:center;padding:10px 6px;border-radius:9px;color:var(--muted);text-decoration:none;font-weight:500}
+nav a[aria-current="page"]{background:var(--bg);color:var(--brand);box-shadow:0 0 0 1px var(--line)}
+.sheet-back{position:fixed;inset:0;background:rgba(10,16,24,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:720px;max-height:92%;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.sheet h3{font-size:20px;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+input[type=text],input[type=date],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+textarea{min-height:84px;resize:vertical}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 14%,transparent);font-weight:600}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px}
+.check input{margin-top:4px;width:18px;height:18px}
+.track{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0 6px}
+.track div{padding:8px 2px;text-align:center;font-size:11px;border-radius:6px;background:var(--bg);color:var(--muted);border-bottom:3px solid transparent;line-height:1.2}
+.track div.on{background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--ink);font-weight:600;border-bottom-color:var(--c)}
+.why{font-size:13px;color:var(--muted);margin:0 0 4px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px}
+.kpi b{display:block;font:700 28px/1.1 var(--fh)}
+.kpi span{font-size:13px;color:var(--muted)}
+.bars{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:16px}
+.bar-r{display:grid;grid-template-columns:110px 1fr 28px;gap:8px;align-items:center;margin:8px 0;font-size:13px}
+.bar-t{height:12px;background:var(--bg);border-radius:6px;overflow:hidden}
+.bar-t i.over{background:var(--warn)}
+.bar-t i{display:block;height:100%;background:var(--c);border-radius:6px}
+.who{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.who select{max-width:260px}
+.rg{display:grid;grid-template-columns:1fr 110px;gap:10px 14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px}.rg label{margin:0;font-weight:500}input[type=number]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+.stars button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.stars{display:flex;gap:6px}
+.stars button{width:40px;height:40px;border-radius:9px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:60;font-size:14px;max-width:90%}
+.note{font-size:12px;color:var(--muted);margin-top:18px}
+:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}}
+</style>
+
+<style id="look">
+:root{
+  --bg:#F3F6FB; --surface:#FFFFFF; --ink:#0F1B33; --muted:#5A6780; --line:#E2E8F2;
+  --brand:#1463F3; --brand-ink:#FFFFFF; --signal:#F5B301; --signal-ink:#2B1D00;
+  --ok:#12784A; --warn:#C2410C; --t0:#1257D6; --t1:#0B7C86; --t2:#6D3FD1; --t3:#12784A;
+  --head:#FFFFFF; --side:linear-gradient(180deg,#0B1B3F 0%,#0E2F6E 100%); --side-on:#1463F3;
+  --k1:#EAF2FF; --k2:#F1ECFF; --k3:#E8F8EF; --k4:#FFF4DF;
+  --shadow:0 1px 2px rgba(15,27,51,.04),0 6px 20px rgba(15,27,51,.06);
+  --fh:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
+  --fb:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1220; --surface:#131C2E; --ink:#E8EEF9; --muted:#9AA8C0; --line:#24314A;
+    --brand:#5B94FF; --brand-ink:#061226; --signal:#F5B301; --signal-ink:#2B1D00;
+    --ok:#5BE39A; --warn:#FF9A6B; --t0:#6FA8FF; --t1:#4FD1D9; --t2:#B79CFF; --t3:#5BE39A;
+    --head:#131C2E; --side:linear-gradient(180deg,#0B1B3F 0%,#0E2F6E 100%); --side-on:#1463F3;
+    --k1:#15233F; --k2:#201A3A; --k3:#12291F; --k4:#2B2412;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1220; --surface:#131C2E; --ink:#E8EEF9; --muted:#9AA8C0; --line:#24314A;
+  --brand:#5B94FF; --brand-ink:#061226; --signal:#F5B301; --signal-ink:#2B1D00;
+  --ok:#5BE39A; --warn:#FF9A6B; --t0:#6FA8FF; --t1:#4FD1D9; --t2:#B79CFF; --t3:#5BE39A;
+  --head:#131C2E; --side:linear-gradient(180deg,#0B1B3F 0%,#0E2F6E 100%); --side-on:#1463F3;
+  --k1:#15233F; --k2:#201A3A; --k3:#12291F; --k4:#2B2412;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
+}
+body{font:400 15px/1.5 var(--fb)}
+h2{font-size:28px;font-weight:800;letter-spacing:-.02em}
+h3{font-weight:700}
+header{padding:12px 20px}
+.bar{max-width:1120px}
+.brand{font:800 24px/1 var(--fh);color:var(--ink);letter-spacing:-.03em}
+.tagline{font-size:12px;font-weight:600;color:var(--muted);margin-top:3px;letter-spacing:.01em}
+.brand::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-left:3px}
+.roles{border-radius:12px;padding:4px}
+.roles button{border-radius:9px;padding:8px 12px;font-weight:600}
+.roles button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);box-shadow:none}
+main{max-width:1120px;padding:24px 20px}
+.lead{font-size:15px}
+.search{border-radius:12px;padding:12px 16px}
+.chip{padding:7px 14px;font-weight:500}
+.row{border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+button.row{transition:border-color .15s}
+.tag{border-radius:999px;padding:2px 10px}
+.btn{border-radius:10px}
+.btn.alt{background:var(--surface)}
+.kpis{gap:12px}
+.kpi{border-radius:14px;padding:16px;background:var(--k1)}
+.kpi:nth-child(4n+2){background:var(--k2)}
+.kpi:nth-child(4n+3){background:var(--k3)}
+.kpi:nth-child(4n+4){background:var(--k4)}
+.kpi b{font:800 28px/1.15 var(--fh);letter-spacing:-.02em}
+.kpi span{color:var(--ink);opacity:.78}
+.bars,.rg{border-radius:14px}
+.bars{box-shadow:var(--shadow);padding:18px}
+.bar-t{height:10px;border-radius:999px}
+.bar-t i{border-radius:999px}
+.empty{border-radius:14px;background:var(--surface)}
+input[type=text],input[type=date],input[type=number],textarea,select{border-radius:10px}
+.sheet{border-radius:20px 20px 0 0}
+.stars button{border-radius:10px}
+nav a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;padding:8px 4px;border-radius:10px}
+nav a svg{width:20px;height:20px;flex:none}
+nav a[aria-current="page"]{background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand);box-shadow:none}
+@media (min-width:900px){
+  body{padding-bottom:24px}
+  nav{top:0;bottom:0;right:auto;width:232px;border-top:0;padding:92px 12px 16px;background:var(--side)}
+  nav::before{content:"Ursula";position:absolute;top:26px;left:26px;font:800 28px/1 var(--fh);letter-spacing:-.03em;color:#FFFFFF}
+  nav .in{flex-direction:column;gap:4px;max-width:none;margin:0}
+  nav a{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;text-align:left;padding:11px 14px;font-size:15px;color:#D5E1EA}
+  nav a:hover{background:rgba(255,255,255,.08)}
+  nav a[aria-current="page"]{background:var(--side-on);color:#FFFFFF}
+  header{padding:14px 32px 14px 264px}
+  .bar{max-width:none}
+  .bar::before{content:"Work routing and gig portal";font-weight:600;color:var(--muted)}
+  .brandwrap{display:none}
+  nav::after{content:"More time for what matters";position:absolute;top:60px;left:27px;font:600 13px/1 var(--fb);letter-spacing:.02em;color:#B9CCDA}
+  main{margin:0 0 0 232px;max-width:1180px;padding:28px 32px}
+  h2{font-size:32px}
+  .list{grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .kpis{grid-template-columns:repeat(4,1fr);gap:14px}
+  .sheet-back{align-items:center}
+  .sheet{max-width:560px;border-radius:20px;padding:24px}
+  .toast{bottom:28px}
+}
+.ask{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:25;display:flex;align-items:center;gap:8px;border:0;background:var(--brand);color:var(--brand-ink);padding:12px 16px;border-radius:999px;font-weight:700;box-shadow:0 8px 24px rgba(20,99,243,.35);cursor:pointer}
+.ask svg{width:20px;height:20px}
+.toast{bottom:calc(146px + env(safe-area-inset-bottom,0px))}
+.micbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:16px;font-size:16px}
+.micbtn svg{width:22px;height:22px}
+.micbtn.on{background:var(--ink);color:var(--bg)}
+.say{margin:0;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.7}
+@media (prefers-reduced-motion:no-preference){.micbtn.on{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.75}}}
+@media (min-width:900px){.ask{right:28px;bottom:28px}.toast{bottom:92px}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="brandwrap"><div class="brand">Ursula</div><div class="tagline">More time for what matters</div></div>
+  <div class="roles" role="group" aria-label="View as" id="roles"></div>
+</div></header>
+<main id="main"></main>
+<nav><div class="in" id="nav"></div></nav>
+<button type="button" class="ask" data-act="ask" aria-label="Ask Ursula by voice or text"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Ask Ursula</span></button>
+<div id="layer"></div>
+
+<script>
+(function(){
+'use strict';
+var TIERS=[{n:'Automation',s:'Self-serve and AI'},{n:'Service pod',s:'Pooled team'},{n:'Partner',s:'Embedded partner'},{n:'Gig bench',s:'Flexible capacity'}];
+var SKILLS=['Scheduling','Travel','Finance','Formatting','Minutes','Events','Data cleanup','Research','Onboarding'];
+var CATALOG=[
+ {id:'c1',name:'Schedule a multi-party meeting',cat:'Calendar',type:'rules',skill:'Scheduling',lvl:1,cx:1,hours:1},
+ {id:'c2',name:'Book travel',cat:'Calendar',type:'rules',skill:'Travel',lvl:1,cx:1,hours:1.5},
+ {id:'c3',name:'Reserve a room or space',cat:'Calendar',type:'rules',skill:'Scheduling',lvl:1,cx:1,hours:.5},
+ {id:'c4',name:'Submit or fix an expense report',cat:'Finance',type:'rules',skill:'Finance',lvl:2,cx:2,hours:1},
+ {id:'c5',name:'Set up logistics for a new hire',cat:'People',type:'rules',skill:'Onboarding',lvl:1,cx:2,hours:2},
+ {id:'c6',name:'Format a presentation',cat:'Documents',type:'coord',skill:'Formatting',lvl:1,cx:2,hours:2},
+ {id:'c7',name:'Prepare a meeting brief and agenda',cat:'Documents',type:'coord',skill:'Minutes',lvl:2,cx:2,hours:1.5},
+ {id:'c8',name:'Write minutes and action items',cat:'Documents',type:'coord',skill:'Minutes',lvl:1,cx:1,hours:1},
+ {id:'c9',name:'Plan an offsite or event',cat:'Events',type:'spiky',skill:'Events',lvl:2,cx:4,hours:12},
+ {id:'c10',name:'Event day logistics support',cat:'Events',type:'spiky',skill:'Events',lvl:1,cx:3,hours:6},
+ {id:'c11',name:'Clean up a spreadsheet or list',cat:'Data',type:'spiky',skill:'Data cleanup',lvl:2,cx:2,hours:4},
+ {id:'c12',name:'Desk research brief',cat:'Data',type:'spiky',skill:'Research',lvl:3,cx:3,hours:5},
+ {id:'c13',name:'Archive or organize shared files',cat:'Data',type:'spiky',skill:'Data cleanup',lvl:1,cx:1,hours:3},
+ {id:'c14',name:'Manage confidential correspondence',cat:'Executive',type:'trust',skill:'Minutes',lvl:3,cx:4,hours:3},
+ {id:'c15',name:'Prepare board or executive materials',cat:'Executive',type:'trust',skill:'Formatting',lvl:3,cx:4,hours:6},
+ {id:'c16',name:'Reach out to stakeholders on my behalf',cat:'Executive',type:'trust',skill:'Minutes',lvl:3,cx:3,hours:2}
+];
+var LVN=['','Foundational','Skilled','Specialist'];
+var CXN=['','Simple','Standard','Complex','Expert'];
+var CATS=['All'].concat(CATALOG.map(function(c){return c.cat}).filter(function(v,i,a){return a.indexOf(v)===i}));
+var ROLES={req:{label:'Requester',tabs:[['new','New request'],['mine','My requests']]},
+           gig:{label:'Gig worker',tabs:[['gigs','Open gigs'],['mygigs','My gigs']]},
+           co:{label:'Coordinator',tabs:[['queue','Queue'],['pod','Pod'],['insights','Insights'],['rates','Rates'],['agents','Agents'],['coach','Coaching']]}};
+var VIEW_ROLE={'new':'req',mine:'req',gigs:'gig',mygigs:'gig',queue:'co',insights:'co',rates:'co',pod:'co',agents:'co',coach:'co'};
+
+var S=load()||seed();
+var UI={cat:'All',q:'',skill:'All',filter:'All',sheet:null};
+
+function defRates(){return {cx:{1:100,2:175,3:275,4:500},rush:1.25,bonus:{r5:15,r4:8,acc:10,cap:25}}}
+function seed(){
+  return {n:7,me:'w1',rates:defRates(),pod:[
+    {id:'p1',name:'Ava L.',role:'Service pod',cap:10,done:14},
+    {id:'p2',name:'Ben K.',role:'Service pod',cap:10,done:11},
+    {id:'p3',name:'Chloe R.',role:'Service pod',cap:6,done:9},
+    {id:'p4',name:'Dev M.',role:'Embedded partner',cap:8,done:18},
+    {id:'p5',name:'Elena S.',role:'Embedded partner',cap:8,done:16}],
+   agents:[
+    {id:'a1',leader:'Leader A',name:'Kip-A',pm:'p4',lvl:2,skills:'Scheduling, triage, briefs',tasks:180,acc:86,esc:6,backlog:5,days:4},
+    {id:'a2',leader:'Leader B',name:'Kip-B',pm:'p4',lvl:3,skills:'Scheduling, triage, status',tasks:210,acc:92,esc:3,backlog:2,days:6},
+    {id:'a3',leader:'Leader C',name:'Kip-C',pm:'p4',lvl:1,skills:'Scheduling, drafts',tasks:90,acc:74,esc:9,backlog:8,days:12},
+    {id:'a4',leader:'Leader D',name:'Kip-D',pm:'p5',lvl:2,skills:'Scheduling, triage, expenses',tasks:150,acc:88,esc:5,backlog:4,days:3},
+    {id:'a5',leader:'Leader E',name:'Kip-E',pm:'p5',lvl:2,skills:'Scheduling, briefs, travel',tasks:140,acc:83,esc:7,backlog:6,days:9},
+    {id:'a6',leader:'Leader F',name:'Kip-F',pm:'p5',lvl:3,skills:'Scheduling, triage, reports',tasks:230,acc:94,esc:2,backlog:1,days:5}],
+   coach:[
+    {id:'k1',leader:'Leader A',coach:'p4',flu:2,tgt:3,sess:3,base:40,now:34},
+    {id:'k2',leader:'Leader B',coach:'p4',flu:3,tgt:4,sess:5,base:45,now:33},
+    {id:'k3',leader:'Leader C',coach:'p4',flu:1,tgt:2,sess:1,base:30,now:29},
+    {id:'k4',leader:'Leader D',coach:'p5',flu:2,tgt:3,sess:3,base:38,now:31},
+    {id:'k5',leader:'Leader E',coach:'p5',flu:2,tgt:3,sess:2,base:35,now:31},
+    {id:'k6',leader:'Leader F',coach:'p5',flu:3,tgt:4,sess:6,base:50,now:36}],
+   workers:[
+    {id:'w1',name:'Priya N. (internal)',pool:'Internal',skills:{'Data cleanup':3,'Research':3,'Formatting':2},rating:4.8,jobs:11,earned:1620,bonus:140},
+    {id:'w2',name:'Marcus T. (internal)',pool:'Internal',skills:{'Events':3,'Scheduling':2,'Travel':2},rating:4.6,jobs:7,earned:1180,bonus:85},
+    {id:'w3',name:'Dana R. (agency)',pool:'External',skills:{'Events':2,'Minutes':3,'Onboarding':2},rating:4.9,jobs:23,earned:5240,bonus:520},
+    {id:'w4',name:'Sam O. (freelance)',pool:'External',skills:{'Data cleanup':2,'Finance':3,'Research':1},rating:4.4,jobs:5,earned:690,bonus:30}],
+   tickets:[
+    {id:'R-1001',item:'c11',title:'Dedupe the vendor contact list',notes:'About 2,400 rows.',urgency:'Standard',sensitive:false,due:'',tier:3,status:'Open',worker:null,amount:175,rating:null},
+    {id:'R-1002',item:'c10',title:'Registration desk for the all-hands',notes:'Half day, doors at 8:30.',urgency:'Standard',sensitive:false,due:'',tier:3,status:'Open',worker:null,amount:275,rating:null},
+    {id:'R-1003',item:'c1',title:'Find 45 minutes for the Q4 planning group',notes:'Six attendees across two time zones.',urgency:'Standard',sensitive:false,due:'',tier:0,status:'Automated',worker:null,amount:0,rating:null},
+    {id:'R-1004',item:'c15',title:'Board pre-read formatting',notes:'',urgency:'Rush',sensitive:true,due:'',tier:2,status:'Assigned',owner:'p4',worker:null,amount:0,rating:null},
+    {id:'R-1006',item:'c6',title:'Format the Q4 town hall deck',notes:'',urgency:'Standard',sensitive:false,due:'',tier:1,status:'Assigned',owner:'p1',worker:null,amount:0,rating:null},
+    {id:'R-1007',item:'c7',title:'Brief for the vendor review',notes:'',urgency:'Standard',sensitive:false,due:'',tier:1,status:'Assigned',owner:'p2',worker:null,amount:0,rating:null},
+    {id:'R-1005',item:'c12',title:'Competitor pricing scan',notes:'Five competitors, one page each.',urgency:'Standard',sensitive:false,due:'',tier:3,status:'Delivered',worker:'w1',amount:275,rating:null}
+   ]};
+}
+function load(){try{var v=localStorage.getItem('relay-v5');return v?JSON.parse(v):null}catch(e){return null}}
+function save(){try{localStorage.setItem('relay-v5',JSON.stringify(S))}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function item(id){return CATALOG.filter(function(c){return c.id===id})[0]}
+function worker(id){return S.workers.filter(function(w){return w.id===id})[0]}
+function money(n){return '$'+Math.round(n)}
+
+function route(it,sensitive){
+  if(sensitive)return {tier:2,why:'Marked confidential, so it stays with an embedded partner. Gig workers never see it.'};
+  if(it.type==='trust')return {tier:2,why:'This is judgment and trust work, so a dedicated partner handles it.'};
+  if(it.type==='rules')return {tier:0,why:'Rules-based task. Automation handles it, and a person steps in only on exceptions.'};
+  if(it.type==='coord')return {tier:1,why:'Coordination work. The next available person in the service pod picks it up.'};
+  return {tier:3,why:'Spiky, task-sized work. It goes to the gig bench with a set scope and price.'};
+}
+function statusFor(t){return ['Automated','Queued','Assigned','Open'][t]}
+function price(it,urg){var r=S.rates;return Math.round(r.cx[it.cx]*(urg==='Rush'?r.rush:1)/5)*5}
+function maxBonus(){var b=S.rates.bonus;return Math.min(b.r5+b.acc,b.cap)}
+function breakdown(it,urg){var r=S.rates;return CXN[it.cx]+' job '+money(r.cx[it.cx])+(urg==='Rush'?' × '+r.rush+' rush':'')+' = '+money(price(it,urg))+' base, plus up to '+maxBonus()+'% for rating and accuracy'}
+function bonusFor(base,stars,acc){var b=S.rates.bonus,rp=stars===5?b.r5:(stars===4?b.r4:0),ap=acc==='Exact'?b.acc:0,pct=Math.min(rp+ap,b.cap);return {rp:rp,ap:ap,pct:pct,rAmt:Math.round(base*rp/100),aAmt:Math.round(base*ap/100),bonus:Math.round(base*pct/100)}}
+function member(id){return S.pod.filter(function(m){return m.id===id})[0]}
+function loadOf(id){var h=0;S.tickets.forEach(function(t){if(t.owner===id&&t.status!=='Closed')h+=item(t.item).hours});return h}
+function pickMember(role){var best=null,bs=9e9;S.pod.forEach(function(m){if(m.role!==role)return;var sc=m.cap>0?loadOf(m.id)/m.cap:9e8;if(sc<bs){bs=sc;best=m}});return best}
+function assignOwner(t){if(t.tier===1||t.tier===2){var m=pickMember(t.tier===1?'Service pod':'Embedded partner');if(m){t.owner=m.id;t.status='Assigned'}}else{t.owner=null}}
+function amt(t){return t.status==='Open'?price(item(t.item),t.urgency):t.amount}
+function skillsText(w){return Object.keys(w.skills).map(function(k){return k+' ('+LVN[w.skills[k]]+')'}).join(', ')}
+
+/* ---------- shell ---------- */
+function curView(){var h=(location.hash||'').replace('#','');return VIEW_ROLE[h]?h:'new'}
+function render(){
+  var v=curView(),role=VIEW_ROLE[v];
+  document.getElementById('roles').innerHTML=Object.keys(ROLES).map(function(k){
+    return '<button type="button" data-role="'+k+'" aria-pressed="'+(k===role)+'">'+ROLES[k].label+'</button>'}).join('');
+  document.getElementById('nav').innerHTML=ROLES[role].tabs.map(function(t){
+    return '<a href="#'+t[0]+'"'+(t[0]===v?' aria-current="page"':'')+'>'+icon(t[0])+'<span>'+t[1]+'</span></a>'}).join('');
+  var m=document.getElementById('main');
+  m.innerHTML=({'new':vNew,mine:vMine,gigs:vGigs,mygigs:vMyGigs,queue:vQueue,insights:vInsights,rates:vRates,pod:vPod,agents:vAgents,coach:vCoach})[v]();
+  renderSheet();
+}
+var ICONS={
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ 'new':'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+ mine:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+ gigs:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>',
+ mygigs:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+ queue:'<path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/>',
+ pod:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17.5 14c2.5 0 4 1.8 4 4.5"/>',
+ insights:'<path d="M5 20V11M12 20V4M19 20v-6"/>',
+ rates:'<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.2-4.5 3 1.8 2.7 4.5 3.3 4.5 1.5 4.5 3.4-2 3.3-4.5 3.3-4.5-1.3-4.5-3"/>',
+ agents:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 17h6"/>',
+ coach:'<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>'};
+function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ICONS[k]||'')+'</svg>'}
+function tagTier(t){return '<span class="tag t'+t+'">'+TIERS[t].n+'</span>'}
+
+/* ---------- requester ---------- */
+function vNew(){
+  var list=CATALOG.filter(function(c){
+    return (UI.cat==='All'||c.cat===UI.cat)&&(!UI.q||c.name.toLowerCase().indexOf(UI.q.toLowerCase())>-1)});
+  return '<h2>What do you need?</h2><p class="lead">Pick a request type. Ursula sends it to automation, the service pod, a partner, or the gig bench.</p>'+
+   '<input class="search" id="q" type="text" placeholder="Search requests" value="'+esc(UI.q)+'" aria-label="Search requests">'+
+   '<div class="chips">'+CATS.map(function(c){return '<button type="button" class="chip" data-cat="'+c+'" aria-pressed="'+(UI.cat===c)+'">'+c+'</button>'}).join('')+'</div>'+
+   '<div class="list">'+(list.length?list.map(function(c){
+     var r=route(c,false);
+     return '<button type="button" class="row t'+r.tier+'" data-pick="'+c.id+'"><h3>'+esc(c.name)+'</h3><div class="meta">'+tagTier(r.tier)+'<span>'+c.cat+'</span><span>About '+c.hours+' h</span>'+(c.type==='spiky'?'<span>Gig pay '+money(price(c,'Standard'))+'</span>':'')+'</div></button>'}).join(''):'<div class="empty">No request types match. Clear the search or pick another category.</div>')+'</div>'+
+   '<p class="note">Prototype with sample data. Rates and turnaround times are placeholders to set during the pilot.</p>';
+}
+function vMine(){
+  var mine=S.tickets.filter(function(t){return t.mine});
+  return '<h2>My requests</h2><p class="lead">Status updates here, so nobody has to chase.</p>'+
+   (mine.length?'<div class="list">'+mine.slice().reverse().map(function(t){return ticketRow(t,'req')}).join('')+'</div>':
+   '<div class="empty">Nothing submitted yet. Start from New request.</div>');
+}
+function ticketRow(t,mode){
+  var it=item(t.item),w=t.worker?worker(t.worker):null,a='';
+  if(mode==='req'&&t.tier===0&&t.status==='Automated')a='<button type="button" class="btn alt sm" data-act="person" data-id="'+t.id+'">Send to a person</button>';
+  if(mode==='co'){
+    if(t.status==='Delivered')a='<button type="button" class="btn sig sm" data-act="review" data-id="'+t.id+'">Approve and rate</button>';
+    else if(t.status!=='Closed'){
+      a='<select data-act="reroute" data-id="'+t.id+'" aria-label="Move to tier">'+TIERS.map(function(x,i){return '<option value="'+i+'"'+(i===t.tier?' selected':'')+'>Move to: '+x.n+'</option>'}).join('')+'</select>';
+      if(t.tier===1||t.tier===2){var role=t.tier===1?'Service pod':'Embedded partner';
+        a+='<select data-act="assign" data-id="'+t.id+'" aria-label="Assign owner">'+S.pod.filter(function(m){return m.role===role}).map(function(m){return '<option value="'+m.id+'"'+(m.id===t.owner?' selected':'')+'>Owner: '+esc(m.name)+'</option>'}).join('')+'</select><button type="button" class="btn sm" data-act="done" data-id="'+t.id+'">Mark done</button>';}
+    }
+  }
+  return '<div class="row t'+t.tier+'"><h3>'+esc(t.title)+'</h3><div class="meta">'+tagTier(t.tier)+'<span>'+esc(it.name)+'</span><span>'+t.status+'</span>'+
+   (t.urgency==='Rush'?'<span>Rush</span>':'')+(t.sensitive?'<span>Confidential</span>':'')+(w?'<span>'+esc(w.name)+'</span>':'')+(t.amount||t.status==='Open'?'<span>'+money(amt(t))+'</span>':'')+(t.rating?'<span>Rated '+t.rating+'/5</span>':'')+(t.status==='Closed'&&t.total?'<span>Paid '+money(t.total)+' (bonus '+money(t.bonus||0)+')</span>':'')+(t.owner?'<span>Owner: '+esc(member(t.owner).name)+'</span>':'')+'<span>'+t.id+'</span></div>'+(t.trip?'<p class="why" style="margin-top:6px">'+esc(tripText(t.trip))+'. Ursula returns in-policy options for approval. Prototype: nothing is booked.</p>':'')+(a?'<div class="actions">'+a+'</div>':'')+'</div>';
+}
+
+/* ---------- gig worker ---------- */
+function whoBar(){
+  return '<div class="who"><label for="me" style="margin:0">Signed in as</label><select id="me">'+S.workers.map(function(w){return '<option value="'+w.id+'"'+(w.id===S.me?' selected':'')+'>'+esc(w.name)+'</option>'}).join('')+'</select></div>';
+}
+function vGigs(){
+  var me=worker(S.me);
+  var open=S.tickets.filter(function(t){return t.tier===3&&t.status==='Open'&&(UI.skill==='All'||item(t.item).skill===UI.skill)});
+  return '<h2>Open gigs</h2><p class="lead">Base pay is set by job complexity and paid on completed, approved work. Ratings and accuracy add a bonus. Confidential work never appears here.</p>'+whoBar()+
+   '<div class="chips">'+['All'].concat(SKILLS).map(function(s){return '<button type="button" class="chip" data-skill="'+s+'" aria-pressed="'+(UI.skill===s)+'">'+s+'</button>'}).join('')+'</div>'+
+   '<div class="list">'+(open.length?open.map(function(t){
+     var it=item(t.item),have=me.skills[it.skill]||0,ok=have>=it.lvl;
+     return '<div class="row t3"><h3>'+esc(t.title)+'</h3><div class="meta"><span class="tag t3">'+money(amt(t))+' base</span><span>'+CXN[it.cx]+' complexity</span><span>'+esc(it.name)+'</span><span>'+LVN[it.lvl]+' '+it.skill+'</span>'+(t.urgency==='Rush'?'<span>Rush</span>':'')+'</div>'+
+     '<p class="why" style="margin-top:6px">'+breakdown(it,t.urgency)+'</p>'+(t.notes?'<p class="why">'+esc(t.notes)+'</p>':'')+
+     '<div class="actions"><button type="button" class="btn sm" data-act="claim" data-id="'+t.id+'"'+(ok?'':' disabled')+'>Claim for '+money(amt(t))+'</button>'+(ok?'':'<span class="why">Needs '+LVN[it.lvl]+' '+it.skill+'. '+(have?'You are '+LVN[have]+'.':'Not on your profile.')+'</span>')+'</div></div>'}).join(''):'<div class="empty">No open gigs match. Check back soon or clear the skill filter.</div>')+'</div>';
+}
+function vMyGigs(){
+  var me=worker(S.me),mine=S.tickets.filter(function(t){return t.worker===S.me});
+  return '<h2>My gigs</h2>'+whoBar()+
+   '<div class="kpis"><div class="kpi"><b>'+me.jobs+'</b><span>Completed jobs</span></div><div class="kpi"><b>'+me.rating.toFixed(1)+'</b><span>Average rating</span></div><div class="kpi"><b>'+money(me.earned)+'</b><span>Total earned</span></div><div class="kpi"><b>'+money(me.bonus||0)+'</b><span>Of which bonus</span></div></div>'+
+   '<p class="why">Only completed, approved jobs count toward earnings.</p>'+
+   '<div class="meta" style="margin-bottom:12px"><span class="tag t3">'+me.pool+' pool</span><span>Skills: '+skillsText(me)+'</span></div>'+
+   (mine.length?'<div class="list">'+mine.map(function(t){
+     var b=t.status==='In progress'?'<div class="actions"><button type="button" class="btn sm" data-act="deliver" data-id="'+t.id+'">Mark delivered</button></div>':'';
+     return ticketRow(t,'gig').replace(/<\/div>$/,b+'</div>')}).join('')+'</div>':'<div class="empty">No gigs yet. Claim one from Open gigs.</div>');
+}
+/* ---------- coordinator ---------- */
+function vQueue(){
+  var fs=['All','Needs action','Gig bench'];
+  var l=S.tickets.filter(function(t){
+    if(UI.filter==='Needs action')return t.status==='Delivered'||t.status==='Queued';
+    if(UI.filter==='Gig bench')return t.tier===3;
+    return true});
+  return '<h2>Queue</h2><p class="lead">Every request, routed by task type, sensitivity, and urgency. Reroute when the first call needs a second look.</p>'+
+   '<div class="chips">'+fs.map(function(f){return '<button type="button" class="chip" data-filter="'+f+'" aria-pressed="'+(UI.filter===f)+'">'+f+'</button>'}).join('')+'</div>'+
+   '<div class="list">'+(l.length?l.slice().reverse().map(function(t){return ticketRow(t,'co')}).join(''):'<div class="empty">Nothing in this view.</div>')+'</div>';
+}
+function vInsights(){
+  var T=S.tickets,n=T.length||1,by=[0,0,0,0];
+  T.forEach(function(t){by[t.tier]++});
+  var base=0,bon=0,tot=0,done=0;T.forEach(function(t){if(t.status==='Closed'&&t.tier===3){done++;base+=t.amount;bon+=t.bonus||0;tot+=t.total||t.amount}});
+  var rated=T.filter(function(t){return t.rating}),avg=rated.length?(rated.reduce(function(a,t){return a+t.rating},0)/rated.length).toFixed(1):'None yet';
+  var hrs=0;T.forEach(function(t){if(t.tier!==2)hrs+=item(t.item).hours});
+  var open=T.filter(function(t){return t.tier===3&&t.status==='Open'}).length;
+  return '<h2>Insights</h2><p class="lead">The numbers that show whether the model is working.</p>'+
+   '<div class="kpis"><div class="kpi"><b>'+Math.round(by[0]/n*100)+'%</b><span>Handled by automation</span></div><div class="kpi"><b>'+hrs.toFixed(0)+' h</b><span>Leader hours reclaimed (estimate)</span></div><div class="kpi"><b>'+open+'</b><span>Open gigs</span></div><div class="kpi"><b>'+done+'</b><span>Completed gigs</span></div><div class="kpi"><b>'+avg+'</b><span>Average gig rating</span></div><div class="kpi"><b>'+money(base)+'</b><span>Base pay, completed gigs</span></div><div class="kpi"><b>'+money(bon)+'</b><span>Bonus pay</span></div><div class="kpi"><b>'+money(tot)+'</b><span>Total gig pay</span></div></div>'+
+   '<div class="bars"><h3 style="font-size:16px">Requests by tier</h3>'+TIERS.map(function(x,i){return '<div class="bar-r t'+i+'"><span>'+x.n+'</span><div class="bar-t"><i style="width:'+Math.round(by[i]/n*100)+'%"></i></div><b>'+by[i]+'</b></div>'}).join('')+'</div>'+
+   '<p class="note">Add turnaround time, first-time-right rate, and satisfaction once the pilot has real volume.</p>';
+}
+function vRates(){
+  var r=S.rates,b=r.bonus;
+  var cx=[1,2,3,4].map(function(k){return '<label for="cx-'+k+'">'+CXN[k]+' (per completed job, $)</label><input type="number" id="cx-'+k+'" min="0" step="5" data-rate="cx:'+k+'" value="'+r.cx[k]+'">'}).join('');
+  var bn='<label for="b5">Bonus for a 5 star rating (%)</label><input type="number" id="b5" min="0" step="1" data-rate="bn:r5" value="'+b.r5+'">'+
+   '<label for="b4">Bonus for a 4 star rating (%)</label><input type="number" id="b4" min="0" step="1" data-rate="bn:r4" value="'+b.r4+'">'+
+   '<label for="bacc">Bonus for exact accuracy (%)</label><input type="number" id="bacc" min="0" step="1" data-rate="bn:acc" value="'+b.acc+'">'+
+   '<label for="bcap">Bonus cap (% of base)</label><input type="number" id="bcap" min="0" step="1" data-rate="bn:cap" value="'+b.cap+'">';
+  var ex=CATALOG.filter(function(c){return c.type==='spiky'}).map(function(c){var p=price(c,'Standard');return '<div class="row t3"><h3>'+esc(c.name)+'</h3><div class="meta"><span class="tag t3">'+money(p)+' base</span><span>'+CXN[c.cx]+' complexity</span><span>Up to '+money(p+Math.round(p*maxBonus()/100))+' with bonuses</span></div></div>'}).join('');
+  return '<h2>Rates</h2><p class="lead">Base pay follows job complexity and is paid per completed, approved job. Ratings and accuracy add a bonus. Open gigs reprice when you change a rate. Claimed work keeps its price.</p>'+
+   '<h3 style="margin:10px 0 8px">Complexity rates</h3><div class="rg">'+cx+'</div>'+
+   '<h3 style="margin:18px 0 8px">Urgency</h3><div class="rg"><label for="rush">Rush (× multiplier)</label><input type="number" id="rush" min="1" step="0.05" data-rate="rush:x" value="'+r.rush+'"></div>'+
+   '<h3 style="margin:18px 0 8px">Bonuses</h3><div class="rg">'+bn+'</div>'+
+   '<div class="actions"><button type="button" class="btn alt sm" data-act="resetrates">Reset to starting rates</button></div>'+
+   '<h3 style="margin:18px 0 8px">Resulting gig pay</h3><div class="list">'+ex+'</div>'+
+   '<p class="note">Starting rates are placeholders. Set them from market data and your pay policy. Base pay rounds to the nearest $5.</p>';
+}
+function vPod(){
+  var pool=S.pod.filter(function(m){return m.role==='Service pod'});
+  var cap=0,com=0;pool.forEach(function(m){cap+=m.cap;com+=loadOf(m.id)});
+  var util=cap?Math.round(com/cap*100):0,gh=0;S.tickets.forEach(function(t){if(t.tier===3&&t.status==='Open')gh+=item(t.item).hours});
+  var msg=util>85?'The pod is near capacity. Move peak work to the gig bench or add capacity.':(util<50?'The pod has room. Keep steady work here and use gig only for peaks.':'Pod load is healthy. Gig covers the peaks.');
+  function card(m){
+    var ld=loadOf(m.id),pc=m.cap?Math.round(ld/m.cap*100):0,mine=S.tickets.filter(function(t){return t.owner===m.id&&t.status!=='Closed'});
+    return '<div class="row t'+(m.role==='Service pod'?1:2)+'"><h3>'+esc(m.name)+'</h3><div class="meta"><span>'+m.role+'</span><span>'+ld+' of '+m.cap+' h committed</span><span>'+m.done+' completed</span>'+(pc>100?'<span class="tag" style="--c:var(--warn)">Over capacity</span>':'')+'</div>'+
+     '<div class="bar-t" style="margin:10px 0"><i class="'+(pc>100?'over':'')+'" style="width:'+Math.min(100,pc)+'%;--c:var(--t'+(m.role==='Service pod'?1:2)+')"></i></div>'+
+     (mine.length?'<p class="why">'+mine.map(function(t){return esc(t.title)+' ('+item(t.item).hours+' h)'}).join('; ')+'</p>':'<p class="why">Nothing assigned.</p>')+
+     '<div class="rg" style="margin-top:8px"><label for="cap-'+m.id+'">Hours open to requests this week</label><input type="number" id="cap-'+m.id+'" min="0" step="1" data-cap="'+m.id+'" value="'+m.cap+'"></div></div>'}
+  return '<h2>Pod and partners</h2><p class="lead">Hired capacity for steady and confidential work. Work goes to the least loaded person, not to a fixed leader.</p>'+
+   '<div class="kpis"><div class="kpi"><b>'+cap+' h</b><span>Pod capacity this week</span></div><div class="kpi"><b>'+util+'%</b><span>Pod utilization</span></div><div class="kpi"><b>'+com+' h</b><span>Committed to the pod</span></div><div class="kpi"><b>'+gh+' h</b><span>Open gig work</span></div></div>'+
+   '<p class="why" style="margin-bottom:10px"><b>'+msg+'</b></p><div class="actions" style="margin:0 0 14px"><button type="button" class="btn sm" data-act="rebalance">Rebalance pod workload</button></div>'+
+   '<h3 style="margin:6px 0 8px">Service pod</h3><div class="list">'+pool.map(card).join('')+'</div>'+
+   '<h3 style="margin:18px 0 8px">Embedded partners</h3><div class="list">'+S.pod.filter(function(m){return m.role==='Embedded partner'}).map(card).join('')+'</div>'+
+   '<p class="note">Capacity is hours each person can give to portal requests this week. Update it for absences and peaks.</p>';
+}
+/* ---------- agent PM and coaching ---------- */
+var AUTO=['','Level 1: Draft only','Level 2: Act with approval','Level 3: Act and report'];
+var FLU=['','Level 1: Aware','Level 2: Practitioner','Level 3: Delegator','Level 4: Orchestrator'];
+function agent(id){return S.agents.filter(function(a){return a.id===id})[0]}
+function coachRow(id){return S.coach.filter(function(a){return a.id===id})[0]}
+function agStatus(a){if(a.acc<80||a.days>14)return {t:'Needs attention',c:'var(--warn)'};if(a.lvl<3&&a.acc>=90)return {t:'Ready to raise autonomy',c:'var(--ok)'};return {t:'On track',c:'var(--t1)'}}
+function pmOpts(sel){return S.pod.filter(function(m){return m.role==='Embedded partner'||m.role==='Service pod'}).map(function(m){return '<option value="'+m.id+'"'+(m.id===sel?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')}
+function lvlOpts(n,sel,names){var o='';for(var i=1;i<=n;i++)o+='<option value="'+i+'"'+(i===sel?' selected':'')+'>'+names[i]+'</option>';return o}
+function vAgents(){
+  var n=S.agents.length,tasks=0,wacc=0,bl=0,att=0;
+  S.agents.forEach(function(a){tasks+=a.tasks;wacc+=a.tasks*a.acc;bl+=a.backlog;if(agStatus(a).t==='Needs attention')att++});
+  var avg=tasks?Math.round(wacc/tasks):0;
+  function card(a){var st=agStatus(a),pm=member(a.pm);
+    return '<div class="row" style="--c:'+st.c+'"><h3>'+esc(a.leader)+': '+esc(a.name)+'</h3><div class="meta"><span class="tag" style="--c:'+st.c+'">'+st.t+'</span><span>PM: '+esc(pm?pm.name:'Unassigned')+'</span><span>'+a.tasks+' tasks a month</span><span>'+a.esc+' escalations</span></div>'+
+     '<p class="why">Skills: '+esc(a.skills)+'. Last review '+a.days+' days ago.</p>'+
+     '<div class="rg" style="margin-top:8px"><label for="ag-pm-'+a.id+'">PM owner</label><select id="ag-pm-'+a.id+'" data-ag="'+a.id+':pm">'+pmOpts(a.pm)+'</select>'+
+     '<label for="ag-lvl-'+a.id+'">Autonomy level</label><select id="ag-lvl-'+a.id+'" data-ag="'+a.id+':lvl">'+lvlOpts(3,a.lvl,AUTO)+'</select>'+
+     '<label for="ag-acc-'+a.id+'">Accepted without edit (%)</label><input type="number" id="ag-acc-'+a.id+'" min="0" max="100" step="1" data-ag="'+a.id+':acc" value="'+a.acc+'">'+
+     '<label for="ag-bl-'+a.id+'">Open backlog items</label><input type="number" id="ag-bl-'+a.id+'" min="0" step="1" data-ag="'+a.id+':backlog" value="'+a.backlog+'"></div>'+
+     '<div class="actions" style="margin:10px 0 0"><button type="button" class="btn sm" data-act="agreview" data-id="'+a.id+'">Log weekly review</button></div></div>'}
+  return '<h2>Agent portfolio</h2><p class="lead">Each leader has an agent. An agent PM owns its backlog, quality, and autonomy level. Confidential work stays with people at every level.</p>'+
+   '<div class="kpis"><div class="kpi"><b>'+n+'</b><span>Leader agents</span></div><div class="kpi"><b>'+avg+'%</b><span>Accepted without edit</span></div><div class="kpi"><b>'+bl+'</b><span>Open backlog items</span></div><div class="kpi"><b>'+att+'</b><span>Need attention</span></div></div>'+
+   '<div class="list">'+S.agents.map(card).join('')+'</div>'+
+   '<p class="note">Rules are placeholders to tune in Phase 1. Needs attention: accepted share under 80% or no review in 14 days. Autonomy can move to Level 3 only at 90% accepted or better. Leader names and numbers are examples.</p>'
+}
+function vCoach(){
+  var n=S.coach.length,base=0,now=0,flu=0,tgt=0;
+  S.coach.forEach(function(c){base+=c.base;now+=c.now;flu+=c.flu;tgt+=c.tgt});
+  var moved=base-now,pct=base?Math.round(moved/base*100):0,hrs=Math.round(moved*0.5*52/12*10)/10;
+  function card(c){var m=member(c.coach),red=c.base?Math.round((c.base-c.now)/c.base*100):0,pc=c.tgt>0?Math.min(100,Math.round(c.flu/c.tgt*100)):0;
+    return '<div class="row t1"><h3>'+esc(c.leader)+'</h3><div class="meta"><span class="tag t1">'+FLU[c.flu]+'</span><span>Target: '+FLU[c.tgt]+'</span><span>Coach: '+esc(m?m.name:'Unassigned')+'</span><span>'+c.sess+' sessions</span></div>'+
+     '<div class="bar-t" style="margin:10px 0"><i style="width:'+pc+'%;--c:var(--t1)"></i></div>'+
+     '<p class="why">Requests per week: '+c.base+' at baseline, '+c.now+' now. That is '+red+'% fewer.</p>'+
+     '<div class="rg" style="margin-top:8px"><label for="co-flu-'+c.id+'">Fluency level</label><select id="co-flu-'+c.id+'" data-co="'+c.id+':flu">'+lvlOpts(4,c.flu,FLU)+'</select>'+
+     '<label for="co-now-'+c.id+'">Admin requests per week now</label><input type="number" id="co-now-'+c.id+'" min="0" step="1" data-co="'+c.id+':now" value="'+c.now+'"></div>'+
+     '<div class="actions" style="margin:10px 0 0"><button type="button" class="btn sm" data-act="cosess" data-id="'+c.id+'">Log coaching session</button></div></div>'}
+  return '<h2>Leader AI coaching</h2><p class="lead">Admins coach leaders to do more routine work with AI, so admin time goes to work that needs judgment.</p>'+
+   '<div class="kpis"><div class="kpi"><b>'+(Math.round(flu/n*10)/10)+'</b><span>Average fluency (target '+(Math.round(tgt/n*10)/10)+')</span></div><div class="kpi"><b>'+pct+'%</b><span>Fewer admin requests</span></div><div class="kpi"><b>'+moved+'</b><span>Requests a week moved to self-serve</span></div><div class="kpi"><b>'+hrs+' h</b><span>Admin hours returned a month</span></div></div>'+
+   '<div class="list">'+S.coach.map(card).join('')+'</div>'+
+   '<p class="note">Hours assume 30 minutes of admin time per request (placeholder). Count a request only if it is non-essential, not confidential, and the leader agrees to do it with AI.</p>'
+}
+/* ---------- sheets ---------- */
+function renderSheet(){
+  var L=document.getElementById('layer'),s=UI.sheet;
+  if(!s){L.innerHTML='';return}
+  var h='';
+  if(s.kind==='form'){
+    var it=item(s.item),r=route(it,s.sensitive);
+    h='<h3>'+esc(it.name)+'</h3>'+
+     '<label for="f-title">Title</label><input type="text" id="f-title" value="'+esc(s.title||'')+'" placeholder="Short summary of what you need">'+
+     (s.trip?'<label for="t-dest">Destination</label><input type="text" id="t-dest" value="'+esc(s.trip.dest)+'" placeholder="City or venue">'+
+       '<label for="t-purpose">Purpose</label><input type="text" id="t-purpose" value="'+esc(s.trip.purpose)+'" placeholder="Conference, site visit, meeting">'+
+       '<div class="seg" style="margin-top:4px"><div style="flex:1"><label for="t-dep">Depart</label><input type="date" id="t-dep" value="'+esc(s.trip.dep)+'"></div><div style="flex:1"><label for="t-ret">Return</label><input type="date" id="t-ret" value="'+esc(s.trip.ret)+'"></div></div>'+
+       '<label>What to arrange</label>'+[['flights','Flights'],['hotel','Hotel'],['ground','Ground transport'],['reg','Conference registration']].map(function(x){return '<label class="check" style="margin:6px 0"><input type="checkbox" id="t-'+x[0]+'"'+(s.trip[x[0]]?' checked':'')+'><span>'+x[1]+'</span></label>'}).join(''):'')+
+     '<label for="f-notes">Details</label><textarea id="f-notes" placeholder="Scope, links, who is involved">'+esc(s.notes||'')+'</textarea>'+
+     '<label>Urgency</label><div class="seg"><button type="button" data-urg="Standard" aria-pressed="'+(s.urgency==='Standard')+'">Standard</button><button type="button" data-urg="Rush" aria-pressed="'+(s.urgency==='Rush')+'">Rush</button></div>'+
+     '<label for="f-due">Needed by</label><input type="date" id="f-due" value="'+esc(s.due||'')+'">'+
+     '<label class="check"><input type="checkbox" id="f-sens"'+(s.sensitive?' checked':'')+'><span>Contains confidential or regulated information</span></label>'+
+     '<div class="track t'+r.tier+'">'+TIERS.map(function(x,i){return '<div class="'+(i===r.tier?'on t'+i:'')+'" style="--c:var(--t'+i+')">'+x.n+'</div>'}).join('')+'</div>'+
+     '<p class="why">'+r.why+(r.tier===3?' Gig pay: '+breakdown(it,s.urgency)+'.':'')+'</p>'+
+     '<div class="actions"><button type="button" class="btn" data-act="submit">Submit request</button><button type="button" class="btn alt" data-act="close">Cancel</button></div>';
+  }else if(s.kind==='rate'){
+    var t=S.tickets.filter(function(x){return x.id===s.id})[0],base=t.amount,bf=bonusFor(base,s.stars,s.acc),capd=(bf.rp+bf.ap)>S.rates.bonus.cap;
+    h='<h3>Review and pay</h3><p class="why">'+esc(t.title)+' by '+esc(worker(t.worker).name)+'</p>'+
+     '<label>Rating</label><div class="stars">'+[1,2,3,4,5].map(function(n){return '<button type="button" data-act="star" data-n="'+n+'" aria-pressed="'+(s.stars===n)+'" aria-label="'+n+' stars">'+n+'</button>'}).join('')+'</div>'+
+     '<label>Accuracy</label><div class="seg">'+['Exact','Minor fixes','Rework'].map(function(v){return '<button type="button" data-act="acc" data-v="'+v+'" aria-pressed="'+(s.acc===v)+'">'+v+'</button>'}).join('')+'</div>'+
+     '<div class="rg" style="margin-top:14px;grid-template-columns:1fr auto"><span>Base pay (completed job)</span><b>'+money(base)+'</b><span>Rating bonus ('+bf.rp+'%)</span><b>'+money(bf.rAmt)+'</b><span>Accuracy bonus ('+bf.ap+'%)</span><b>'+money(bf.aAmt)+'</b>'+(capd?'<span>Bonus cap applies</span><b>'+S.rates.bonus.cap+'%</b>':'')+'<span><b>Total</b></span><b>'+money(base+bf.bonus)+'</b></div>'+
+     '<div class="actions"><button type="button" class="btn" data-act="pay"'+(s.stars&&s.acc?'':' disabled')+'>Approve and pay '+money(base+bf.bonus)+'</button><button type="button" class="btn alt" data-act="close">Cancel</button></div>';
+  }
+  if(s.kind==='voice')h=voiceSheet(s);
+  L.innerHTML='<div class="sheet-back" data-act="backdrop"><div class="sheet" role="dialog" aria-modal="true">'+h+'</div></div>';
+}
+/* ---------- voice and typed commands ---------- */
+var dict=null,listening=false,denied=false,heardBase='';
+function noop(){}
+function setHeard(t){if(UI.sheet&&UI.sheet.kind==='voice'){UI.sheet.heard=t;var el=document.getElementById('v-text');if(el)el.value=t}}
+function wireDict(d){
+  d.onPartial(function(p){setHeard((heardBase?heardBase+' ':'')+(p&&p.text||''))});
+  d.onFinal(function(p){heardBase=(heardBase?heardBase+' ':'')+(p&&p.text||'');setHeard(heardBase)});
+  d.onState(function(st){
+    if(st&&st.state==='listening'){listening=true;return}
+    if(st&&st.state==='idle'){var was=listening,t=heardBase.trim();listening=false;heardBase='';
+      if(!UI.sheet||UI.sheet.kind!=='voice')return;
+      UI.sheet.listening=false;if(was&&t)runCmd(t);else renderSheet()}});
+}
+function browserDict(){
+  var SRC=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SRC)return null;
+  var r=null,P=noop,F=noop,S=noop;
+  return {onPartial:function(f){P=f},onFinal:function(f){F=f},onState:function(f){S=f},
+   start:function(){return new Promise(function(res,rej){try{
+      r=new SRC();r.lang='en-US';r.interimResults=true;
+      r.onstart=function(){S({state:'listening'});res()};
+      r.onresult=function(e){var fin='',mid='';for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)fin+=e.results[i][0].transcript;else mid+=e.results[i][0].transcript}
+        if(fin)F({text:fin.trim()});if(mid)P({text:mid.trim()})};
+      r.onerror=function(e){if(e.error==='not-allowed'||e.error==='service-not-allowed')rej({code:'not_granted'})};
+      r.onend=function(){r=null;S({state:'idle',reason:'stopped'})};
+      r.start()}catch(e){rej(e)}})},
+   stop:function(){try{if(r)r.stop()}catch(e){}return Promise.resolve()}};
+}
+try{
+  if(window.claude&&window.claude.use){window.claude.use('dictation').then(function(d){if(!d)return;dict=d;wireDict(d);if(UI.sheet&&UI.sheet.kind==='voice')renderSheet()},noop)}
+  else{dict=browserDict();if(dict)wireDict(dict)}
+}catch(e){}
+var SAY=['Set up a trip to Charlotte for the leadership conference, flights and hotel','Book a flight to Atlanta next week, rush','Schedule a meeting with the vendor team','Format the town hall deck','Search for expense','Open my requests','Switch to coordinator','Show insights'];
+var INTENTS=[['c15',/board|pre-?read|executive material/],['c14',/correspondence|confidential (letter|email|note)/],['c16',/reach out|stakeholder/],['c4',/expense/],['c5',/new hire|onboard/],['c2',/travel|flight|hotel|\btrip\b|\bfly\b|conference (travel|trip)|lodging/],['c3',/\broom\b|reserve|conference space/],['c8',/minutes|action items/],['c7',/\bbrief\b|agenda/],['c6',/format|presentation|\bdeck\b|slides/],['c9',/offsite|plan (an |the )?event/],['c10',/event day|registration|day-of/],['c12',/research|competitor/],['c13',/archive|organi[sz]e (the |our |shared )?files/],['c11',/spreadsheet|clean ?up|de-?dupe|\blist\b/],['c1',/meeting|schedule|calendar|find (a )?time/]];
+var NAVS=[['mine',/my requests/],['new',/new request/],['mygigs',/my gigs|my earnings/],['gigs',/open gigs|gigs/],['queue',/queue/],['pod',/\bpod\b|capacity|workload/],['insights',/insights|numbers|dashboard/],['rates',/rates/],['agents',/agents?/],['coach',/coaching|coach/]];
+function stopRec(){if(dict&&listening){listening=false;heardBase='';try{dict.stop().then(noop,noop)}catch(e){}}}
+function go(v){stopRec();UI.sheet=null;if(curView()===v)render();else location.hash='#'+v}
+function navMatch(q){for(var i=0;i<NAVS.length;i++)if(NAVS[i][1].test(q))return NAVS[i][0];return null}
+function voiceMsg(m){if(UI.sheet&&UI.sheet.kind==='voice'){UI.sheet.msg=m;UI.sheet.listening=false;renderSheet()}}
+function voiceSheet(s){
+  var mic=dict&&!denied;
+  return '<h3>Ask Ursula</h3><p class="why">Say or type what you need. Ursula opens the right screen or starts the request for you to review.</p>'+
+   (mic?'<button type="button" class="btn micbtn'+(s.listening?' on':'')+'" data-act="listen">'+icon('mic')+'<span>'+(s.listening?'Listening. Tap to stop and run':'Tap to speak')+'</span></button>':
+        '<p class="why">Voice is not available in this view. Type the command, or use your keyboard’s dictation key.</p>')+
+   '<label for="v-text">'+(mic?'Or type a command':'Type a command')+'</label><input type="text" id="v-text" value="'+esc(s.heard)+'" placeholder="Try: set up a trip to Charlotte, flights and hotel" autocomplete="off">'+
+   (s.msg?'<p class="why" role="status" style="margin-top:10px"><b>'+esc(s.msg)+'</b></p>':'')+
+   '<div class="actions"><button type="button" class="btn" data-act="runcmd">Run</button><button type="button" class="btn alt" data-act="close">Close</button></div>'+
+   '<h3 style="font-size:15px;margin:18px 0 6px">Things you can say</h3><ul class="say">'+SAY.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul>'+
+   '<p class="note">Do not speak or type confidential or patient information here.</p>';
+}
+function listen(){
+  var s=UI.sheet;if(!dict||denied||!s||s.kind!=='voice')return;
+  if(listening||s.listening){try{dict.stop().then(noop,noop)}catch(e){}return}
+  var pr;heardBase='';
+  try{pr=dict.start()}catch(e){voiceMsg('Voice did not start. Try again or type it.');return}
+  s.listening=true;s.msg='';s.heard='';renderSheet();
+  if(pr&&pr.then)pr.then(noop,function(e){listening=false;var c=String(e&&(e.code||e.reason||e.message)||e);
+    if(/not_granted/.test(c)){denied=true;voiceMsg('Voice is turned off for this page. Type the command instead.')}
+    else voiceMsg('Voice did not start. Try again or type it.')});
+}
+function low1(t){t=String(t||'').replace(/^the\s+/i,'');return t.charAt(0).toLowerCase()+t.slice(1)}
+function cap1(t){t=String(t||'').trim().replace(/[.,;]+$/,'');return t.charAt(0).toUpperCase()+t.slice(1)}
+function parseTrip(raw){
+  var q=raw.toLowerCase(),t={dest:'',purpose:'',dep:'',ret:'',flights:/flight|fly|air(fare|line)?\b/.test(q),hotel:/hotel|lodging|\bstay\b|room/.test(q),ground:/rental|\bcar\b|uber|lyft|ground|shuttle/.test(q),reg:/registration|register/.test(q)};
+  if(!t.flights&&!t.hotel){t.flights=true;t.hotel=true}
+  var d=/\b(?:trip|travel|fly|flight|flights|going|go|get me|hotel)\s+(?:to|in)\s+(.+?)(?=\s+(?:for|on|from|next|this|with|and|in|leaving|departing|returning|flights?|hotel)\b|[,.;]|$)/i.exec(raw)||/\bto\s+([A-Z][\w.'-]*(?:\s+[A-Z][\w.'-]*){0,2})/.exec(raw);
+  if(d)t.dest=cap1(d[1]).replace(/\b[a-z]/g,function(c){return c.toUpperCase()});
+  var pu=/\bfor\s+(?:the\s+|a\s+|an\s+|my\s+)?(.+?\b(?:conference|summit|meeting|offsite|site visit|training|workshop|convention|retreat))\b/i.exec(raw);
+  if(pu)t.purpose=cap1(pu[1]);
+  return t}
+function tripNeeds(t){var n=[];if(t.flights)n.push('Flights');if(t.hotel)n.push('Hotel');if(t.ground)n.push('Ground transport');if(t.reg)n.push('Conference registration');return n}
+function tripText(t){var a=tripNeeds(t);return (t.dest?'Trip to '+t.dest:'Trip')+(t.purpose?' for the '+low1(t.purpose):'')+(t.dep?', '+t.dep+(t.ret?' to '+t.ret:''):'')+(a.length?': '+a.join(', ').toLowerCase():'')}
+function runCmd(text){
+  var raw=String(text||'').trim(),q=raw.toLowerCase();
+  if(UI.sheet&&UI.sheet.kind==='voice')UI.sheet.heard=raw;
+  if(!q){voiceMsg('Say or type a command first.');return}
+  if(/^(cancel|close|never ?mind|stop)\b/.test(q)){stopRec();UI.sheet=null;renderSheet();return}
+  var rm=/(switch to|view as|as an?|i am an?|i'm an?)\s+(the\s+)?(requester|gig worker|coordinator)/.exec(q);
+  if(rm){var rk={requester:'req','gig worker':'gig',coordinator:'co'}[rm[3]];toast('Viewing as '+ROLES[rk].label);go(ROLES[rk].tabs[0][0]);return}
+  var sm=/^(search|search for|find|look for)\s+(.+)/.exec(q);
+  if(sm&&!/find (a )?time/.test(q)){UI.q=sm[2].replace(/^for\s+/,'');UI.cat='All';toast('Searching for '+UI.q);go('new');return}
+  var navFirst=/^(open|show|go to|take me to|view|see)\b/.test(q),nv=navMatch(q);
+  if(navFirst&&nv){toast('Opening '+nv.replace('mygigs','my gigs').replace('mine','my requests').replace('new','new request').replace('coach','coaching'));go(nv);return}
+  for(var i=0;i<INTENTS.length;i++){
+    if(INTENTS[i][1].test(q)){
+      var it=item(INTENTS[i][0]),title=raw.replace(/^(hey |hi )?(ursula[,:]?\s*)?(please\s+)?(can you\s+|could you\s+|i need to\s+|i need\s+|i want to\s+)?/i,'');
+      title=(title.charAt(0).toUpperCase()+title.slice(1)).slice(0,80);
+      stopRec();
+      UI.sheet={kind:'form',item:it.id,title:title,notes:'',urgency:/rush|urgent|asap|right away/.test(q)?'Rush':'Standard',due:'',sensitive:/confidential|sensitive|private/.test(q)};
+      if(it.id==='c2'){var tp=parseTrip(raw);UI.sheet.trip=tp;UI.sheet.title=(tp.dest?'Trip to '+tp.dest:'Trip')+(tp.purpose?' for the '+low1(tp.purpose):'')}
+      toast('Started: '+it.name+'. Review and submit.');
+      if(curView()==='new')render();else location.hash='#new';
+      return}
+  }
+  if(nv){go(nv);return}
+  voiceMsg('No command found in “'+raw.slice(0,60)+'”. Try one of the examples below.');
+}
+function toast(m){var d=document.createElement('div');d.className='toast';d.textContent=m;d.setAttribute('role','status');document.body.appendChild(d);setTimeout(function(){d.remove()},2200)}
+
+/* ---------- events ---------- */
+function keepForm(){
+  var s=UI.sheet;if(!s||s.kind!=='form')return;
+  var g=function(i){var e=document.getElementById(i);return e};
+  if(g('f-title'))s.title=g('f-title').value;
+  if(g('f-notes'))s.notes=g('f-notes').value;
+  if(g('f-due'))s.due=g('f-due').value;
+  if(g('f-sens'))s.sensitive=g('f-sens').checked;
+  if(s.trip){if(g('t-dest'))s.trip.dest=g('t-dest').value.trim();if(g('t-purpose'))s.trip.purpose=g('t-purpose').value.trim();if(g('t-dep'))s.trip.dep=g('t-dep').value;if(g('t-ret'))s.trip.ret=g('t-ret').value;
+    ['flights','hotel','ground','reg'].forEach(function(k){if(g('t-'+k))s.trip[k]=g('t-'+k).checked})}
+}
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-role],[data-cat],[data-skill],[data-filter],[data-pick],[data-act],[data-urg]');
+  if(!el)return;
+  if(el.dataset.role){location.hash='#'+ROLES[el.dataset.role].tabs[0][0];return}
+  if(el.dataset.cat){UI.cat=el.dataset.cat;render();return}
+  if(el.dataset.skill){UI.skill=el.dataset.skill;render();return}
+  if(el.dataset.filter){UI.filter=el.dataset.filter;render();return}
+  if(el.dataset.pick){UI.sheet={kind:'form',item:el.dataset.pick,title:'',notes:'',urgency:'Standard',due:'',sensitive:false};if(el.dataset.pick==='c2')UI.sheet.trip={dest:'',purpose:'',dep:'',ret:'',flights:true,hotel:true,ground:false,reg:false};renderSheet();return}
+  if(el.dataset.urg){keepForm();UI.sheet.urgency=el.dataset.urg;renderSheet();return}
+  var a=el.dataset.act,id=el.dataset.id,t=id&&S.tickets.filter(function(x){return x.id===id})[0];
+  if(a==='backdrop'){if(e.target===el){stopRec();UI.sheet=null;renderSheet()}return}
+  if(a==='close'){stopRec();UI.sheet=null;renderSheet();return}
+  if(a==='ask'){UI.sheet={kind:'voice',heard:'',listening:false,msg:''};renderSheet();var vt=document.getElementById('v-text');if(vt&&!dict)vt.focus();return}
+  if(a==='listen'){listen();return}
+  if(a==='runcmd'){var ve=document.getElementById('v-text');runCmd(ve?ve.value:'');return}
+  if(a==='submit'){
+    keepForm();var s=UI.sheet,it=item(s.item);
+    if(s.trip&&!s.title.trim()&&s.trip.dest)s.title='Trip to '+s.trip.dest;
+    if(!s.title.trim()){toast('Add a short title first');return}
+    if(s.trip&&!s.trip.dest){toast('Add a destination first');return}
+    if(s.trip&&!tripNeeds(s.trip).length){toast('Pick at least one thing to arrange');return}
+    var r=route(it,s.sensitive);
+    S.n++;S.tickets.push({id:'R-'+(1000+S.n),item:it.id,title:s.title.trim(),notes:s.notes,urgency:s.urgency,sensitive:s.sensitive,due:s.due,tier:r.tier,status:statusFor(r.tier),worker:null,amount:r.tier===3?price(it,s.urgency):0,rating:null,mine:true,trip:s.trip||null});
+    assignOwner(S.tickets[S.tickets.length-1]);save();UI.sheet=null;toast('Submitted to '+TIERS[r.tier].n);location.hash='#mine';render();return}
+  if(a==='rebalance'){var act=S.tickets.filter(function(x){return x.tier===1&&x.status!=='Closed'});act.forEach(function(x){x.owner=null});act.sort(function(x,y){return item(y.item).hours-item(x.item).hours}).forEach(assignOwner);save();toast('Pod workload rebalanced');render();return}
+  if(a==='done'&&t){t.status='Closed';if(t.owner){member(t.owner).done++}save();toast('Marked done');render();return}
+  if(a==='agreview'){var ag=agent(id);ag.days=0;save();toast('Review logged');render();return}
+  if(a==='cosess'){var cr=coachRow(id);cr.sess++;save();toast('Session logged');render();return}
+  if(a==='resetrates'){S.rates=defRates();save();toast('Rates reset');render();return}
+  if(a==='person'&&t){t.tier=1;t.status='Queued';assignOwner(t);save();toast('Sent to the service pod');render();return}
+  if(a==='claim'&&t){t.amount=price(item(t.item),t.urgency);t.status='In progress';t.worker=S.me;save();toast('Gig claimed');render();return}
+  if(a==='deliver'&&t){t.status='Delivered';save();toast('Delivered. Awaiting review');render();return}
+  if(a==='review'&&t){UI.sheet={kind:'rate',id:id,stars:0,acc:''};renderSheet();return}
+  if(a==='star'){UI.sheet.stars=+el.dataset.n;renderSheet();return}
+  if(a==='acc'){UI.sheet.acc=el.dataset.v;renderSheet();return}
+  if(a==='pay'){
+    var tk=S.tickets.filter(function(x){return x.id===UI.sheet.id})[0],w=worker(tk.worker),n=UI.sheet.stars,bf=bonusFor(tk.amount,n,UI.sheet.acc);
+    w.rating=(w.rating*w.jobs+n)/(w.jobs+1);w.jobs++;w.earned+=tk.amount+bf.bonus;w.bonus=(w.bonus||0)+bf.bonus;
+    tk.rating=n;tk.accuracy=UI.sheet.acc;tk.bonus=bf.bonus;tk.total=tk.amount+bf.bonus;tk.status='Closed';
+    save();UI.sheet=null;toast('Approved and paid '+money(tk.total));render();return}
+});
+document.addEventListener('change',function(e){
+  var el=e.target;
+  if(el.id==='me'){S.me=el.value;save();render();return}
+  if(el.id==='f-sens'){keepForm();renderSheet();return}
+  if(el.dataset&&el.dataset.ag){var ap=el.dataset.ag.split(':'),ag=agent(ap[0]),f=ap[1];
+    if(f==='pm'){ag.pm=el.value}
+    else{var av=parseFloat(el.value);if(!(av>=0)||(f==='acc'&&av>100)){toast('Enter a valid number');render();return}
+      if(f==='lvl'&&av===3&&ag.acc<90){toast('Level 3 needs 90% accepted or better');render();return}
+      ag[f]=av}
+    save();toast('Agent updated');render();return}
+  if(el.dataset&&el.dataset.co){var cp=el.dataset.co.split(':'),cr2=coachRow(cp[0]),cv2=parseFloat(el.value);
+    if(!(cv2>=0)){toast('Enter a valid number');render();return}
+    cr2[cp[1]]=cv2;save();toast('Coaching updated');render();return}
+  if(el.dataset&&el.dataset.cap){var mm=member(el.dataset.cap),cv=parseFloat(el.value);if(!(cv>=0)){toast('Enter a number');render();return}mm.cap=cv;save();toast('Capacity updated');render();return}
+  if(el.dataset&&el.dataset.act==='assign'){var at=S.tickets.filter(function(x){return x.id===el.dataset.id})[0];at.owner=el.value;at.status='Assigned';save();toast('Owner changed');render();return}
+  if(el.dataset&&el.dataset.rate){var pr=el.dataset.rate.split(':'),v=parseFloat(el.value);
+    if(!(v>=0)){toast('Enter a number');render();return}
+    if(pr[0]==='cx')S.rates.cx[pr[1]]=v;else if(pr[0]==='bn')S.rates.bonus[pr[1]]=v;else S.rates.rush=v;
+    save();toast('Rates updated');render();return}
+  if(el.dataset&&el.dataset.act==='reroute'){
+    var t=S.tickets.filter(function(x){return x.id===el.dataset.id})[0],n=+el.value;
+    if(n===3&&t.sensitive){toast('Confidential work cannot go to the gig bench');render();return}
+    if(n===3&&item(t.item).type==='trust'){toast('Trust work stays with a partner');render();return}
+    t.tier=n;t.status=statusFor(n);if(n===3)t.amount=price(item(t.item),t.urgency);assignOwner(t);
+    save();toast('Moved to '+TIERS[n].n);render()}
+});
+document.addEventListener('input',function(e){
+  if(e.target.id==='q'){UI.q=e.target.value;var pos=e.target.selectionStart;render();var q=document.getElementById('q');q.focus();q.setSelectionRange(pos,pos)}
+  else if(e.target.id==='f-title'||e.target.id==='f-notes'||/^t-/.test(e.target.id)){keepForm()}
+  else if(e.target.id==='v-text'&&UI.sheet&&UI.sheet.kind==='voice'){UI.sheet.heard=e.target.value}
+});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='v-text'){e.preventDefault();runCmd(e.target.value)}});
+window.addEventListener('hashchange',render);
+render();
+})();
+</script>
+</body>
+</html>
